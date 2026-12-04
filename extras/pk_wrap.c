@@ -40,6 +40,7 @@ static int rsa_can_do(mbedtls_pk_type_t type)
            type == MBEDTLS_PK_RSASSA_PSS;
 }
 
+#if defined(PSA_HAVE_ALG_RSA_PKCS1V15_VERIFY)
 static int rsa_verify_wrap(mbedtls_pk_context *pk, mbedtls_md_type_t md_alg,
                            const unsigned char *hash, size_t hash_len,
                            const unsigned char *sig, size_t sig_len)
@@ -89,6 +90,8 @@ cleanup:
     return ret;
 }
 
+#endif /* PSA_HAVE_ALG_RSA_PKCS1V15_VERIFY */
+
 int  mbedtls_pk_psa_rsa_sign_ext(psa_algorithm_t alg,
                                  mbedtls_pk_context *pk,
                                  const unsigned char *hash, size_t hash_len,
@@ -107,6 +110,7 @@ int  mbedtls_pk_psa_rsa_sign_ext(psa_algorithm_t alg,
     return PSA_PK_TO_MBEDTLS_ERR(status);
 }
 
+#if defined(PSA_HAVE_ALG_RSA_PKCS1V15_SIGN)
 static int rsa_sign_wrap(mbedtls_pk_context *pk, mbedtls_md_type_t md_alg,
                          const unsigned char *hash, size_t hash_len,
                          unsigned char *sig, size_t sig_size, size_t *sig_len)
@@ -120,13 +124,22 @@ static int rsa_sign_wrap(mbedtls_pk_context *pk, mbedtls_md_type_t md_alg,
                                        pk, hash, hash_len,
                                        sig, sig_size, sig_len);
 }
+#endif /* PSA_HAVE_ALG_RSA_PKCS1V15_SIGN */
 
 const mbedtls_pk_info_t mbedtls_rsa_info = {
     .type = MBEDTLS_PK_RSA,
     .name = "RSA",
     .can_do = rsa_can_do,
+#if defined(PSA_HAVE_ALG_RSA_PKCS1V15_VERIFY)
     .verify_func = rsa_verify_wrap,
+#else
+    .verify_func = NULL,
+#endif
+#if defined(PSA_HAVE_ALG_RSA_PKCS1V15_SIGN)
     .sign_func = rsa_sign_wrap,
+#else
+    .sign_func = NULL,
+#endif
 #if defined(MBEDTLS_ECP_RESTARTABLE)
     .verify_rs_func = NULL,
     .sign_rs_func = NULL,

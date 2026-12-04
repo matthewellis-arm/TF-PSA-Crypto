@@ -65,6 +65,7 @@ psa_status_t mbedtls_psa_rsa_load_representation(
     mbedtls_rsa_init(*p_rsa);
 
     /* Parse the data. */
+#if defined(PSA_WANT_KEY_TYPE_RSA_KEY_PAIR_BASIC)
     if (MBEDTLS_CT_SPEC_RISKY_BOOL(PSA_KEY_TYPE_IS_KEY_PAIR(type))) {
         /* Avoid potentially leaking information through the timing of the
          * parsing of the key material if this function was called
@@ -72,7 +73,12 @@ psa_status_t mbedtls_psa_rsa_load_representation(
         MBEDTLS_CT_NULLIFY_IF_SPECULATING_EQ(data,
                                              type,
                                              PSA_KEY_TYPE_RSA_KEY_PAIR);
+
+        /* Also used by software operations when a driver handles import. */
         status = mbedtls_to_psa_error(mbedtls_rsa_parse_key(*p_rsa, data, data_length));
+#else
+        status = PSA_ERROR_NOT_SUPPORTED;
+#endif
     } else {
         /* Avoid potentially leaking information through the timing of the
          * parsing of the key material if this function was called
@@ -177,7 +183,12 @@ psa_status_t mbedtls_psa_rsa_export_key(psa_key_type_t type,
      * representation of the non-encrypted PKCS#1 RSAPrivateKey for a
      * private key and of the RFC3279 RSAPublicKey for a public key. */
     if (PSA_KEY_TYPE_IS_KEY_PAIR(type)) {
+#if defined(PSA_WANT_KEY_TYPE_RSA_KEY_PAIR_BASIC)
+        /* Internal key storage also uses the export representation. */
         ret = mbedtls_rsa_write_key(rsa, data, &end);
+#else
+        return PSA_ERROR_NOT_SUPPORTED;
+#endif
     } else {
         ret = mbedtls_rsa_write_pubkey(rsa, data, &end);
     }
